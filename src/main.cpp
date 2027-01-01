@@ -1,5 +1,6 @@
 #include <iostream>
 #include <string>
+#include <sstream>
 
 #include "Graph.hpp"
 
@@ -15,23 +16,86 @@
 //
 // Do not print prompt characters.
 
-int main() {
+static bool readInteger(std::istringstream& input, int& number) {
+    std::string token;
+    if (!(input >> token))
+        return false;
+
+    std::istringstream value(token);
+    return (value >> number) && value.eof();
+}
+
+static bool noExtraArguments(std::istringstream& input) {
+    std::string extra;
+    return !(input >> extra);
+}
+
+static bool readInitialGraph(Graph& graph) {
+    std::string line;
     int nodeCount = 0;
     int edgeCount = 0;
-    std::cin >> nodeCount >> edgeCount;
 
-    Graph graph;
-
-    for (int i = 0; i < nodeCount; ++i) {
-        int number;
-        std::cin >> number;
-        graph.addNode(number);
+    if (!std::getline(std::cin, line)) {
+        std::cerr << "Error: missing graph size.\n";
+        return false;
     }
+
+    std::istringstream counts(line);
+    if (!readInteger(counts, nodeCount) ||
+        !readInteger(counts, edgeCount) ||
+        !noExtraArguments(counts) ||
+        nodeCount < 0 || edgeCount < 0 ||
+        (nodeCount == 0 && edgeCount != 0)) {
+        std::cerr << "Error: invalid graph size.\n";
+        return false;
+    }
+
+    if (nodeCount > 0) {
+        if (!std::getline(std::cin, line)) {
+            std::cerr << "Error: missing cafe numbers.\n";
+            return false;
+        }
+
+        std::istringstream numbers(line);
+        for (int i = 0; i < nodeCount; ++i) {
+            int number = 0;
+            if (!readInteger(numbers, number) || !graph.addNode(number)) {
+                std::cerr << "Error: invalid or duplicate cafe number.\n";
+                return false;
+            }
+        }
+
+        if (!noExtraArguments(numbers)) {
+            std::cerr << "Error: extra cafe numbers.\n";
+            return false;
+        }
+    }
+
     for (int i = 0; i < edgeCount; ++i) {
-        int a, b, cost;
-        std::cin >> a >> b >> cost;
-        graph.addEdge(a, b, cost);
+        if (!std::getline(std::cin, line)) {
+            std::cerr << "Error: missing street.\n";
+            return false;
+        }
+
+        std::istringstream street(line);
+        int a = 0, b = 0, cost = 0;
+        if (!readInteger(street, a) ||
+            !readInteger(street, b) ||
+            !readInteger(street, cost) ||
+            !noExtraArguments(street) ||
+            !graph.addEdge(a, b, cost)) {
+            std::cerr << "Error: invalid street.\n";
+            return false;
+        }
     }
+
+    return true;
+}
+
+int main() {
+    Graph graph;
+    if (!readInitialGraph(graph))
+        return 1;
 
     // TODO: participant list (DynamicList<int>).
 
