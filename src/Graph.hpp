@@ -37,6 +37,7 @@ private:
     static constexpr long long kInfinity = std::numeric_limits<long long>::max();
     void computeDijkstra(Node* source);
     long long distanceFrom(Node* source, int destination);
+    long long cachedDistance(const Node* source, int destination) const;
 
     DynamicList<Node*> allNodes_;
     DynamicList<Node*> visitedNodes_;

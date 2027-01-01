@@ -69,6 +69,19 @@ void Graph::printFairMeetingNodes(const DynamicList<int>& participants) {
         return;
     }
 
+    // Resolve each participant once and refresh only stale source caches.
+    // Keep duplicate sources: each list entry represents a separate person.
+    DynamicList<Node*> sources;
+    for (auto* p = participants.head(); p != nullptr; p = p->next) {
+        Node* source = nodes_.find(p->value);
+        if (source == nullptr) {
+            std::cout << "None\n";
+            return;
+        }
+        computeDijkstra(source);
+        sources.pushBack(source);
+    }
+
     struct CafeScore {
         int number;
         long double score;
@@ -82,9 +95,8 @@ void Graph::printFairMeetingNodes(const DynamicList<int>& participants) {
         long double totalDistance = 0;
         bool reachable = true;
 
-        for (auto* p = participants.head(); p != nullptr; p = p->next) {
-            Node* source = nodes_.find(p->value);
-            long long distance = distanceFrom(source, c->value->number);
+        for (auto* p = sources.head(); p != nullptr; p = p->next) {
+            long long distance = cachedDistance(p->value, c->value->number);
             if (distance == kInfinity) {
                 reachable = false;
                 break;
@@ -239,6 +251,13 @@ long long Graph::distanceFrom(Node* source, int destination) {
         return kInfinity;
 
     computeDijkstra(source);
+    return cachedDistance(source, destination);
+}
+
+long long Graph::cachedDistance(const Node* source, int destination) const {
+    if (source == nullptr || source->dijkstraCacheVersion != graphVersion_)
+        return kInfinity;
+
     for (auto* p = source->dijkstraResults.head(); p != nullptr; p = p->next) {
         if (p->value.destination == destination)
             return p->value.distance;
