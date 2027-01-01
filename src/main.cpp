@@ -25,6 +25,15 @@ static bool readInteger(std::istringstream& input, int& number) {
     return (value >> number) && value.eof();
 }
 
+static bool readDouble(std::istringstream& input, double& number) {
+    std::string token;
+    if (!(input >> token))
+        return false;
+
+    std::istringstream value(token);
+    return (value >> number) && value.eof();
+}
+
 static bool noExtraArguments(std::istringstream& input) {
     std::string extra;
     return !(input >> extra);
@@ -97,51 +106,93 @@ int main() {
     if (!readInitialGraph(graph))
         return 1;
 
-    // TODO: participant list (DynamicList<int>).
+    DynamicList<int> participants;
+    std::string line;
 
-    std::string command;
-    while (std::cin >> command) {
+    while (std::getline(std::cin, line)) {
+        std::istringstream input(line);
+        std::string command;
+        if (!(input >> command))
+            continue;
+
         if (command == "exit") {
+            if (!noExtraArguments(input)) {
+                std::cerr << "Error: invalid exit command.\n";
+                continue;
+            }
             break;
         } else if (command == "test") {
+            if (!noExtraArguments(input)) {
+                std::cerr << "Error: invalid test command.\n";
+                continue;
+            }
             graph.printDfsOrder();
         } else if (command == "join") {
-            int node;
-            std::cin >> node;
-            // TODO: validate, update participants, print result.
+            int node = 0;
+            if (!readInteger(input, node) ||
+                !noExtraArguments(input) || !graph.hasNode(node)) {
+                std::cerr << "Error: invalid join command.\n";
+                continue;
+            }
+
+            participants.pushBack(node);
+            graph.printFairMeetingNodes(participants);
         } else if (command == "left") {
-            int node;
-            std::cin >> node;
-            // TODO: validate, remove one occurrence, print result.
+            int node = 0;
+            if (!readInteger(input, node) || !noExtraArguments(input)) {
+                std::cerr << "Error: invalid left command.\n";
+                continue;
+            }
+
+            if (!participants.removeFirstIf([node](int number) {
+                return number == node;
+            })) {
+                std::cerr << "Error: participant not found.\n";
+                continue;
+            }
+
+            graph.printFairMeetingNodes(participants);
         } else if (command == "update") {
             int u = 0, v = 0, cost = 0;
-            std::cin >> u >> v >> cost;
+            input >> u >> v >> cost;
             // TODO: validate parsing; on success print result.
             graph.updateEdge(u, v, cost);
         } else if (command == "close") {
             int u = 0, v = 0;
-            std::cin >> u >> v;
+            input >> u >> v;
             // TODO
             graph.closeEdge(u, v);
         } else if (command == "open") {
             int u = 0, v = 0;
-            std::cin >> u >> v;
+            input >> u >> v;
             // TODO
             graph.openEdge(u, v);
         } else if (command == "mode") {
             std::string mode;
-            std::cin >> mode;
+            input >> mode;
             if (mode == "fair") {
+                if (!noExtraArguments(input)) {
+                    std::cerr << "Error: invalid fair mode.\n";
+                    continue;
+                }
                 graph.setFairMode();
-                // TODO: print result
             } else if (mode == "weighted") {
-                double alpha = 0.0;
-                std::cin >> alpha;
-                // TODO: validate parsing; on success print result.
-                graph.setWeightedMode(alpha);
+                double alpha = 0;
+                if (!readDouble(input, alpha) ||
+                    !noExtraArguments(input) || !graph.setWeightedMode(alpha)) {
+                    std::cerr << "Error: invalid weighted mode.\n";
+                    continue;
+                }
             } else {
-                /* TODO: add, remove, unknown command */
+                std::cerr << "Error: unknown mode.\n";
+                continue;
             }
+
+            if (!participants.isEmpty())
+                graph.printFairMeetingNodes(participants);
+        } else {
+            // TODO: add and remove street commands.
+            std::cerr << "Error: unknown command.\n";
         }
     }
     return 0;
