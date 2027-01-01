@@ -57,8 +57,9 @@ void Graph::printDfsOrder() {
         dfs(start_);
     std::cout << '\n';
 
-    for (auto* p = allNodes_.head(); p != nullptr; p = p->next)
+    for (auto* p = visitedNodes_.head(); p != nullptr; p = p->next)
         p->value->visited = false;
+    visitedNodes_.clear();
 }
 
 void Graph::printFairMeetingNodes(const DynamicList<int>& /*participants*/) {
@@ -82,6 +83,7 @@ void Graph::invalidateDijkstraCache() {
 
 void Graph::dfs(Node* node) {
     node->visited = true;
+    visitedNodes_.pushBack(node);
 
     if (node != start_)
         std::cout << ' ';

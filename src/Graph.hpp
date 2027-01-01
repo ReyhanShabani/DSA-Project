@@ -34,6 +34,7 @@ private:
     void invalidateDijkstraCache();
 
     DynamicList<Node*> allNodes_;
+    DynamicList<Node*> visitedNodes_;
 };
 
 #endif
