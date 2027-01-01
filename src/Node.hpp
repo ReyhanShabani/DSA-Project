@@ -13,7 +13,7 @@ struct Edge {
 
 struct DijkstraResult {
     int destination;
-    int distance;
+    long long distance;
 };
 
 struct Node {
@@ -25,6 +25,9 @@ struct Node {
     // dijkstraCacheVersion == the graph's current version.
     DynamicList<DijkstraResult> dijkstraResults;
     int dijkstraCacheVersion = -1;
+
+    long long tentativeDistance = 0;
+    bool settled = false;
 
     explicit Node(int number) : number(number) {}
 };

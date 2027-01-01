@@ -2,6 +2,7 @@
 #define GRAPH_HPP
 
 #include "HashTable.hpp"
+#include <limits>
 
 // Mutators return false on invalid input and leave the graph unchanged.
 class Graph {
@@ -32,6 +33,10 @@ private:
 
     void dfs(Node* node);
     void invalidateDijkstraCache();
+
+    static constexpr long long kInfinity = std::numeric_limits<long long>::max();
+    void computeDijkstra(Node* source);
+    long long distanceFrom(Node* source, int destination);
 
     DynamicList<Node*> allNodes_;
     DynamicList<Node*> visitedNodes_;

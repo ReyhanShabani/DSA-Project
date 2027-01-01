@@ -94,3 +94,68 @@ void Graph::dfs(Node* node) {
             dfs(p->value.target);
     }
 }
+
+void Graph::computeDijkstra(Node* source) {
+    if (source->dijkstraCacheVersion == graphVersion_)
+        return;
+
+    for (auto* p = allNodes_.head(); p != nullptr; p = p->next) {
+        p->value->tentativeDistance = kInfinity;
+        p->value->settled = false;
+    }
+    source->tentativeDistance = 0;
+
+    while (true) {
+        Node* closest = nullptr;
+
+        for (auto* p = allNodes_.head(); p != nullptr; p = p->next) {
+            Node* node = p->value;
+            if (!node->settled && node->tentativeDistance != kInfinity &&
+                (closest == nullptr ||
+                 node->tentativeDistance < closest->tentativeDistance)) {
+                closest = node;
+            }
+        }
+
+        if (closest == nullptr)
+            break;
+
+        closest->settled = true;
+
+        for (auto* p = closest->edges.head(); p != nullptr; p = p->next) {
+            const Edge& edge = p->value;
+            Node* target = edge.target;
+            if (edge.closed || target->settled)
+                continue;
+
+            if (closest->tentativeDistance > kInfinity - edge.cost)
+                continue;
+
+            long long distance = closest->tentativeDistance + edge.cost;
+            if (distance < target->tentativeDistance)
+                target->tentativeDistance = distance;
+        }
+    }
+
+    source->dijkstraResults.clear();
+    for (auto* p = allNodes_.head(); p != nullptr; p = p->next) {
+        Node* node = p->value;
+        if (node->tentativeDistance != kInfinity) {
+            source->dijkstraResults.pushBack(
+                DijkstraResult{node->number, node->tentativeDistance});
+        }
+    }
+    source->dijkstraCacheVersion = graphVersion_;
+}
+
+long long Graph::distanceFrom(Node* source, int destination) {
+    if (source == nullptr)
+        return kInfinity;
+
+    computeDijkstra(source);
+    for (auto* p = source->dijkstraResults.head(); p != nullptr; p = p->next) {
+        if (p->value.destination == destination)
+            return p->value.distance;
+    }
+    return kInfinity;
+}
