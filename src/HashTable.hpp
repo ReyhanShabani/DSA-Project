@@ -17,6 +17,9 @@ public:
     Node* find(int number) const;
 
 private:
+    static constexpr int kBucketCount = 101;
+    DynamicList<Node*> buckets_[kBucketCount];
+    
     int hash(int number) const;
 
     // TODO: storage and collision handling.
