@@ -33,7 +33,7 @@ private:
     void dfs(Node* node);
     void invalidateDijkstraCache();
 
-// TODO: private helpers (visited reset, distance computation).
+    DynamicList<Node*> allNodes_;
 };
 
 #endif

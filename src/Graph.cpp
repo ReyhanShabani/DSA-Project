@@ -1,14 +1,36 @@
 #include "Graph.hpp"
 #include <iostream>
 
-bool Graph::addNode(int /*number*/) {
-    // TODO: first node becomes start_; reject duplicates.
-    return false;
+bool Graph::addNode(int number) {
+    if (nodes_.find(number) != nullptr)
+        return false;
+
+    Node* node = new Node(number);
+    nodes_.insert(node);
+    allNodes_.pushBack(node);
+
+    if (start_ == nullptr)
+        start_ = node;
+
+    return true;
 }
 
-bool Graph::addEdge(int /*a*/, int /*b*/, int /*cost*/) {
-    // TODO: validate input; store in both directions.
-    return false;
+bool Graph::addEdge(int a, int b, int cost) {
+    Node* u = nodes_.find(a);
+    Node* v = nodes_.find(b);
+
+    if (u == nullptr || v == nullptr || u == v || cost < 0)
+        return false;
+
+    for (auto* p = u->edges.head(); p != nullptr; p = p->next) {
+        if (p->value.target == v)
+            return false;
+    }
+
+    u->edges.pushBack(Edge{v, cost, false});
+    v->edges.pushBack(Edge{u, cost, false});
+    invalidateDijkstraCache();
+    return true;
 }
 
 bool Graph::updateEdge(int /*a*/, int /*b*/, int /*cost*/) {
@@ -26,13 +48,17 @@ bool Graph::openEdge(int /*a*/, int /*b*/) {
     return false;
 }
 
-bool Graph::hasNode(int /*number*/) const {
-    // TODO
-    return false;
+bool Graph::hasNode(int number) const {
+    return nodes_.find(number) != nullptr;
 }
 
 void Graph::printDfsOrder() {
-    // TODO: space-separated, one line; open edges only; independent runs.
+    if (start_ != nullptr)
+        dfs(start_);
+    std::cout << '\n';
+
+    for (auto* p = allNodes_.head(); p != nullptr; p = p->next)
+        p->value->visited = false;
 }
 
 void Graph::printFairMeetingNodes(const DynamicList<int>& /*participants*/) {
@@ -51,9 +77,18 @@ bool Graph::setWeightedMode(double /*alpha*/) {
 }
 
 void Graph::invalidateDijkstraCache() {
-    // TODO: bump graphVersion_; stale caches are detected lazily.
+    ++graphVersion_;
 }
 
-void Graph::dfs(Node* /*node*/) {
-    // TODO: skip closed edges; reset visited afterwards.
+void Graph::dfs(Node* node) {
+    node->visited = true;
+
+    if (node != start_)
+        std::cout << ' ';
+    std::cout << node->number;
+
+    for (auto* p = node->edges.head(); p != nullptr; p = p->next) {
+        if (!p->value.closed && !p->value.target->visited)
+            dfs(p->value.target);
+    }
 }
