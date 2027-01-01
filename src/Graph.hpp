@@ -29,7 +29,7 @@ private:
     double alpha_ = 1.0;     // 1.0 = fair mode
     int graphVersion_ = 0;
 
-    static constexpr double kScoreTolerance = 1e-9;
+    static constexpr long double kScoreTolerance = 1e-6L;
 
     void dfs(Node* node);
     void invalidateDijkstraCache();

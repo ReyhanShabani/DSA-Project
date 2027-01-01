@@ -1,5 +1,6 @@
 #include "Graph.hpp"
 #include <iostream>
+#include <cmath>
 
 bool Graph::addNode(int number) {
     if (nodes_.find(number) != nullptr)
@@ -62,19 +63,104 @@ void Graph::printDfsOrder() {
     visitedNodes_.clear();
 }
 
-void Graph::printFairMeetingNodes(const DynamicList<int>& /*participants*/) {
-    // TODO: skip cafes unreachable for anyone; print all best cafes
-    // in ascending order (ties within kScoreTolerance), else "None".
-    // Use cached distances when the version matches.
+void Graph::printFairMeetingNodes(const DynamicList<int>& participants) {
+    if (participants.isEmpty()) {
+        std::cout << "None\n";
+        return;
+    }
+
+    struct CafeScore {
+        int number;
+        long double score;
+    };
+
+    DynamicList<CafeScore> scores;
+    long double bestScore = std::numeric_limits<long double>::infinity();
+
+    for (auto* c = allNodes_.head(); c != nullptr; c = c->next) {
+        DynamicList<long long> distances;
+        long double totalDistance = 0;
+        bool reachable = true;
+
+        for (auto* p = participants.head(); p != nullptr; p = p->next) {
+            Node* source = nodes_.find(p->value);
+            long long distance = distanceFrom(source, c->value->number);
+            if (distance == kInfinity) {
+                reachable = false;
+                break;
+            }
+            distances.pushBack(distance);
+            totalDistance += distance;
+        }
+
+        if (!reachable)
+            continue;
+
+        long double differenceSum = 0;
+        for (auto* i = distances.head(); i != nullptr; i = i->next) {
+            for (auto* j = i->next; j != nullptr; j = j->next) {
+                long long a = i->value;
+                long long b = j->value;
+                differenceSum += (a >= b ? a - b : b - a);
+            }
+        }
+
+        long double n = distances.size();
+        long double fairScore = 0;
+        if (n > 1)
+            fairScore = differenceSum / (n * (n - 1) / 2);
+
+        long double averageDistance = totalDistance / n;
+        long double alpha = alpha_;
+        long double score = alpha * fairScore +
+                            (1 - alpha) * averageDistance;
+
+        scores.pushBack(CafeScore{c->value->number, score});
+        if (score < bestScore)
+            bestScore = score;
+    }
+
+    if (scores.isEmpty()) {
+        std::cout << "None\n";
+        return;
+    }
+
+    DynamicList<int> winners;
+    for (auto* p = scores.head(); p != nullptr; p = p->next) {
+        if (std::fabs(p->value.score - bestScore) <= kScoreTolerance)
+            winners.pushBack(p->value.number);
+    }
+
+    // Sort the winning cafe numbers using the linked list itself.
+    for (auto* i = winners.head(); i != nullptr; i = i->next) {
+        auto* smallest = i;
+        for (auto* j = i->next; j != nullptr; j = j->next) {
+            if (j->value < smallest->value)
+                smallest = j;
+        }
+        int temp = i->value;
+        i->value = smallest->value;
+        smallest->value = temp;
+    }
+
+    for (auto* p = winners.head(); p != nullptr; p = p->next) {
+        if (p != winners.head())
+            std::cout << ' ';
+        std::cout << p->value;
+    }
+    std::cout << '\n';
 }
 
 void Graph::setFairMode() {
-    // TODO
+    alpha_ = 1.0;
 }
 
-bool Graph::setWeightedMode(double /*alpha*/) {
-    // TODO: alpha must be in [0, 1].
-    return false;
+bool Graph::setWeightedMode(double alpha) {
+    if (!std::isfinite(alpha) || alpha < 0.0 || alpha > 1.0)
+        return false;
+
+    alpha_ = alpha;
+    return true;
 }
 
 void Graph::invalidateDijkstraCache() {
