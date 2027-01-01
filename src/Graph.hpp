@@ -20,13 +20,13 @@ public:
     void printFairMeetingNodes(const DynamicList<int>& participants);
 
     void setFairMode();
-    bool setWeightedMode(double alpha);
+    bool setWeightedMode(long double alpha);
 
 private:
     HashTable nodes_;
     Node* start_ = nullptr;
 
-    double alpha_ = 1.0;     // 1.0 = fair mode
+    long double alpha_ = 1.0L;     // 1.0 = fair mode
     int graphVersion_ = 0;
 
     static constexpr long double kScoreTolerance = 1e-6L;

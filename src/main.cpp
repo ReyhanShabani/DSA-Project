@@ -25,7 +25,7 @@ static bool readInteger(std::istringstream& input, int& number) {
     return (value >> number) && value.eof();
 }
 
-static bool readDouble(std::istringstream& input, double& number) {
+static bool readDouble(std::istringstream& input, long double& number) {
     std::string token;
     if (!(input >> token))
         return false;
@@ -177,7 +177,7 @@ int main() {
                 }
                 graph.setFairMode();
             } else if (mode == "weighted") {
-                double alpha = 0;
+                long double alpha = 0;
                 if (!readDouble(input, alpha) ||
                     !noExtraArguments(input) || !graph.setWeightedMode(alpha)) {
                     std::cerr << "Error: invalid weighted mode.\n";

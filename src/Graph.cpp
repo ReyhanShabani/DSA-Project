@@ -139,7 +139,17 @@ void Graph::printFairMeetingNodes(const DynamicList<int>& participants) {
 
     DynamicList<int> winners;
     for (auto* p = scores.head(); p != nullptr; p = p->next) {
-        if (std::fabs(p->value.score - bestScore) <= kScoreTolerance)
+        long double scale = std::fabs(p->value.score);
+        if (std::fabs(bestScore) > scale)
+            scale = std::fabs(bestScore);
+        if (scale < 1.0L)
+            scale = 1.0L;
+
+        long double roundingError =
+            8 * std::numeric_limits<long double>::epsilon() * scale;
+
+        if (std::fabs(p->value.score - bestScore) <=
+            kScoreTolerance + roundingError)
             winners.pushBack(p->value.number);
     }
 
@@ -164,10 +174,10 @@ void Graph::printFairMeetingNodes(const DynamicList<int>& participants) {
 }
 
 void Graph::setFairMode() {
-    alpha_ = 1.0;
+    alpha_ = 1.0L;
 }
 
-bool Graph::setWeightedMode(double alpha) {
+bool Graph::setWeightedMode(long double alpha) {
     if (!std::isfinite(alpha) || alpha < 0.0 || alpha > 1.0)
         return false;
 
